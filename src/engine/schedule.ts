@@ -14,6 +14,8 @@ export function buildSteps(input: Required<DoughInput>): Step[] {
     {
       title: 'Preheat',
       detail: `Heat the oven to ${style.bake.tempC} °C / ${tempF} °F with a ${style.bake.surface}.`,
+      duration: style.bake.preheat,
+      overlapsPrevious: true,
     },
     {
       title: 'Stretch, top and bake',
@@ -53,6 +55,7 @@ function sourdoughSteps(input: Required<DoughInput>, cold: boolean, coldDuration
       {
         title: 'Divide and ball',
         detail: `Divide into ${input.count} equal pieces, shape tight balls and put them in lightly oiled, covered containers.`,
+        duration: '10 min',
       },
       {
         title: 'Cold ferment',
@@ -105,6 +108,7 @@ function yeastSteps(input: Required<DoughInput>, cold: boolean, coldDuration: st
       {
         title: 'Divide and ball',
         detail: `Divide into ${input.count} equal pieces, shape tight balls and put them in lightly oiled, covered containers.`,
+        duration: '10 min',
       },
       { title: 'Cold ferment', detail: 'Refrigerate at 3–4 °C / 37–40 °F.', duration: coldDuration },
       {
