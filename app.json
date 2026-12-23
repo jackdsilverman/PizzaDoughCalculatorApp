@@ -41,7 +41,8 @@
             "backgroundColor": "#16120F"
           }
         }
-      ]
+      ],
+      "expo-notifications"
     ],
     "extra": {
       "eas": {

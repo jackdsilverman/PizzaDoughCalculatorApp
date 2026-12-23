@@ -1,10 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  backSchedule,
-  calculateDough,
-  earliestEatAt,
   cmToInches,
   DIAMETER_SLIDER_INCHES,
   formatAmount,
@@ -14,14 +11,12 @@ import {
   LIMITS,
   STYLES,
   type Leavening,
-  type Step,
   type PizzaStyle,
   type UnitSystem,
 } from '../engine';
 import { Card, LabeledSlider, Segmented, ToggleRow } from './components';
-import { ScheduleCard } from './ScheduleCard';
 import { useTheme } from './theme';
-import { addDays, formatWhen } from './time';
+import type { Dough } from './useDough';
 
 const STYLE_OPTIONS: { value: PizzaStyle; label: string }[] = [
   { value: 'ny', label: 'NY' },
@@ -37,70 +32,27 @@ const UNIT_OPTIONS: { value: UnitSystem; label: string }[] = [
   { value: 'imperial', label: 'Imperial' },
 ];
 
-const DEFAULT_EAT_HOUR = 19;
-
-/** 7 PM on the first day the dough can be ready by then. */
-function defaultEatAt(steps: Step[], now: Date): Date {
-  const earliest = earliestEatAt(steps, now);
-  let d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), DEFAULT_EAT_HOUR);
-  while (d < earliest) d = addDays(d, 1);
-  return d;
-}
-
-/** The current time, refreshed every minute. */
-function useNow(): Date {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const id = setInterval(() => setNow(new Date()), 60_000);
-    return () => clearInterval(id);
-  }, []);
-  return now;
-}
-
-export function CalculatorScreen() {
+export function CalculatorScreen({ dough, bottomInset }: { dough: Dough; bottomInset: number }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-
-  const [style, setStyle] = useState<PizzaStyle>('ny');
-  const [leavening, setLeavening] = useState<Leavening>('yeast');
-  const [units, setUnits] = useState<UnitSystem>('metric');
-  const [diameterCm, setDiameterCm] = useState(STYLES.ny.defaultDiameterCm);
-  const [count, setCount] = useState(2);
   const [showAdvanced, setShowAdvanced] = useState(false);
-  // null = use the style's default.
-  const [hydration, setHydration] = useState<number | null>(null);
-  const [coldFerment, setColdFerment] = useState(true);
-  // null = not picked yet; use 7 PM on the first day that works.
-  const [chosenEatAt, setChosenEatAt] = useState<Date | null>(null);
-  const now = useNow();
-
-  const result = useMemo(
-    () =>
-      calculateDough({
-        style,
-        leavening,
-        diameterCm,
-        count,
-        hydrationPct: hydration ?? undefined,
-        coldFerment,
-      }),
-    [style, leavening, diameterCm, count, hydration, coldFerment],
-  );
-
-  const eatAt = chosenEatAt ?? defaultEatAt(result.steps, now);
-  const timeline = useMemo(() => backSchedule(result.steps, eatAt), [result.steps, eatAt.getTime()]);
-  const earliest = earliestEatAt(result.steps, now);
-  const onTime = eatAt >= earliest;
-
-  const chooseStyle = (s: PizzaStyle) => {
-    setStyle(s);
-    setDiameterCm(STYLES[s].defaultDiameterCm);
-    setHydration(null);
-  };
-  const chooseLeavening = (l: Leavening) => {
-    setLeavening(l);
-    setHydration(null);
-  };
+  const {
+    style,
+    setStyle: chooseStyle,
+    leavening,
+    setLeavening: chooseLeavening,
+    units,
+    setUnits,
+    diameterCm,
+    setDiameterCm,
+    count,
+    setCount,
+    hydration,
+    setHydration,
+    coldFerment,
+    setColdFerment,
+    result,
+  } = dough;
 
   const slider = DIAMETER_SLIDER_INCHES;
   const sliderValue = Math.round(cmToInches(diameterCm));
@@ -113,7 +65,7 @@ export function CalculatorScreen() {
   return (
     <ScrollView
       style={{ backgroundColor: t.bg }}
-      contentContainerStyle={[s.content, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 }]}
+      contentContainerStyle={[s.content, { paddingTop: insets.top + 12, paddingBottom: bottomInset + 24 }]}
     >
       <View style={s.header}>
         <Text style={[s.title, { color: t.text }]}>Pizza Dough</Text>
@@ -204,17 +156,9 @@ export function CalculatorScreen() {
         ))}
       </Card>
 
-      <ScheduleCard
-        eatAt={eatAt}
-        onChange={setChosenEatAt}
-        now={now}
-        timeline={timeline}
-        earliest={earliest}
-        coldFerment={coldFerment}
-      />
-
       <Card title="Directions">
-        {timeline.steps.map((step, i) => (
+        <Text style={[s.note, { color: t.muted }]}>Pick when you want to eat in the Schedule tab to get clock times and reminders.</Text>
+        {result.steps.map((step, i) => (
           <View key={step.title} style={s.step}>
             <View style={[s.stepNum, { backgroundColor: t.chip }]}>
               <Text style={[s.stepNumText, { color: t.accent }]}>{i + 1}</Text>
@@ -224,12 +168,6 @@ export function CalculatorScreen() {
                 <Text style={[s.ingName, { color: t.text, flex: 1 }]}>{step.title}</Text>
                 {step.duration && <Text style={[s.meta, { color: t.accent }]}>{step.duration}</Text>}
               </View>
-              {onTime && (
-                <Text style={[s.when, { color: t.text }]}>
-                  {formatWhen(step.start, now)}
-                  {step.overlapsPrevious ? ' (while the dough rests)' : ''}
-                </Text>
-              )}
               <Text style={[s.stepDetail, { color: t.muted }]}>{step.detail}</Text>
             </View>
           </View>
@@ -255,6 +193,5 @@ const s = StyleSheet.create({
   stepNum: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   stepNumText: { fontWeight: '800' },
   stepHeader: { flexDirection: 'row', gap: 8, alignItems: 'baseline' },
-  when: { fontSize: 13, fontWeight: '600', fontVariant: ['tabular-nums'] },
   stepDetail: { fontSize: 14, lineHeight: 20 },
 });

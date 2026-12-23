@@ -38,8 +38,7 @@ export function ScheduleCard({
   const window = timeline.latestStartAt.getTime() - timeline.startAt.getTime() >= 30 * 60_000;
 
   return (
-    <Card title="Schedule">
-      <Text style={[s.label, { color: t.muted }]}>Pizza ready</Text>
+    <Card title="Pizza ready">
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.days}>
         {Array.from({ length: DAYS_AHEAD }, (_, i) => {
           const selected = i === selectedDay;
@@ -102,7 +101,6 @@ export function ScheduleCard({
 }
 
 const s = StyleSheet.create({
-  label: { fontSize: 15 },
   days: { gap: 8 },
   day: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18 },
   dayText: { fontSize: 15, fontWeight: '600' },
