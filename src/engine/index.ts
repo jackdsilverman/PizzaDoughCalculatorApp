@@ -13,10 +13,11 @@ export {
   foldSets,
   isColdFerment,
   isFolds,
+  liveTimerFor,
   nextFoldAt,
   planBake,
   recordFold,
   startBake,
   trackedSteps,
 } from './bake';
-export type { Bake, BakeReminder, PlannedStep } from './bake';
+export type { Bake, BakeReminder, LiveTimer, PlannedStep } from './bake';

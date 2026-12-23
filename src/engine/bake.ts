@@ -185,3 +185,48 @@ export function bakeReminders(bake: Bake, now: Date): BakeReminder[] {
 
   return reminders.filter((r) => r.at > now.getTime()).sort((a, b) => a.at - b.at);
 }
+
+/** What the lock screen / Dynamic Island timer shows. Times are epoch milliseconds. */
+export interface LiveTimer {
+  title: string;
+  progress: string;
+  next: string;
+  start: number;
+  end: number;
+}
+
+/**
+ * The countdown to show outside the app for the step in progress, or null when there is none.
+ * The cold ferment gets none: iOS ends Live Activities after about 8 hours, far short of a
+ * multi-day ferment, so reminders cover it and the timer comes back for the warm-up.
+ */
+export function liveTimerFor(bake: Bake): LiveTimer | null {
+  if (bake.finishedAt) return null;
+  const step = bake.steps[bake.current]!;
+  if (isColdFerment(step) || !step.duration) return null;
+  const tracked = trackedSteps(bake.steps);
+  const pos = tracked.indexOf(bake.current);
+  const following = tracked[pos + 1];
+  const plan = planBake(bake);
+  const current = plan.find((p) => p.index === bake.current)!;
+  const progress = `Step ${pos + 1} of ${tracked.length}`;
+  const next = following === undefined ? 'Last step' : `Next: ${bake.steps[following]!.title}`;
+
+  if (isFolds(step)) {
+    const due = nextFoldAt(bake);
+    const sets = foldSets(step);
+    if (due !== undefined && bake.foldsDone > 0) {
+      return {
+        title: `Stretch and fold, set ${bake.foldsDone + 1} of ${sets}`,
+        progress,
+        next,
+        start: bake.lastFoldAt ?? bake.currentStartedAt,
+        end: due,
+      };
+    }
+    if (due === undefined) {
+      return { title: 'Rest after the folds', progress, next, start: bake.lastFoldAt ?? bake.currentStartedAt, end: current.end };
+    }
+  }
+  return { title: step.title, progress, next, start: current.start, end: current.end };
+}

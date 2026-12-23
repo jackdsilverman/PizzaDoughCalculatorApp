@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 import { bakeReminders, type Bake } from '../engine';
+import { syncLiveActivity } from './liveActivity';
 import { syncReminders } from './notifications';
 
 const KEY = 'activeBake.v1';
@@ -15,6 +16,7 @@ export function useBake() {
       .then((raw) => {
         const saved = raw ? (JSON.parse(raw) as Bake) : null;
         setBakeState(saved);
+        syncLiveActivity(saved).catch(() => {});
       })
       .catch(() => {})
       .finally(() => setLoaded(true));
@@ -24,6 +26,7 @@ export function useBake() {
     setBakeState(next);
     (next ? AsyncStorage.setItem(KEY, JSON.stringify(next)) : AsyncStorage.removeItem(KEY)).catch(() => {});
     syncReminders(next ? bakeReminders(next, new Date()) : []).catch(() => {});
+    syncLiveActivity(next).catch(() => {});
   }, []);
 
   return { bake, setBake, loaded };

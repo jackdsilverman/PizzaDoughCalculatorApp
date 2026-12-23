@@ -7,6 +7,7 @@ import {
   FOLD_INTERVAL_MINUTES,
   FOLD_SETS,
   inchesToCm,
+  liveTimerFor,
   nextFoldAt,
   planBake,
   recordFold,
@@ -134,5 +135,41 @@ describe('reminders', () => {
     expect(folds).toHaveLength(FOLD_SETS - 1);
     expect(folds[0]!.at).toBe(late.getTime() + FOLD_INTERVAL_MINUTES * MIN);
     expect(folds[0]!.title).toBe(`Stretch and fold, set 2 of ${FOLD_SETS}`);
+  });
+});
+
+describe('lock screen timer', () => {
+  const t0 = at('2026-12-23T08:00:00');
+  const eatAt = at('2026-12-26T19:00:00');
+
+  it('counts down the step in progress', () => {
+    const bake = startBake(steps('yeast', true), eatAt, 'test', t0);
+    const timer = liveTimerFor(bake)!;
+    expect(timer.title).toBe('Mix');
+    expect(timer.progress).toBe('Step 1 of 7');
+    expect(timer.next).toBe('Next: Knead');
+    expect(timer.start).toBe(t0.getTime());
+    expect(timer.end).toBe(t0.getTime() + 2 * MIN);
+  });
+
+  it('is hidden during the cold ferment and back for the warm-up', () => {
+    const bake = advanceTo(startBake(steps('yeast', true), eatAt, 'test', t0), 'Cold ferment', t0);
+    expect(liveTimerFor(bake)).toBeNull();
+    const warm = advanceBake(bake, at('2026-12-26T15:00:00'));
+    expect(liveTimerFor(warm)!.title).toBe('Warm up');
+  });
+
+  it('counts down to the next stretch-and-fold set', () => {
+    let bake = advanceTo(startBake(steps('sourdough', true), eatAt, 'test', t0), 'Stretch and folds', t0);
+    bake = recordFold(bake, t0);
+    const timer = liveTimerFor(bake)!;
+    expect(timer.title).toBe('Stretch and fold, set 2 of 4');
+    expect(timer.end).toBe(t0.getTime() + FOLD_INTERVAL_MINUTES * MIN);
+  });
+
+  it('goes away when the bake is done', () => {
+    let bake = startBake(steps('yeast', false), eatAt, 'test', t0);
+    for (let i = 0; i < 20 && !bake.finishedAt; i++) bake = advanceBake(bake, t0);
+    expect(liveTimerFor(bake)).toBeNull();
   });
 });
