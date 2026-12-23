@@ -14,6 +14,10 @@ export interface DoughInput {
   hydrationPct?: number;
   /** Cold-ferment the dough balls in the fridge (true, the default) or make it same-day (false). */
   coldFerment?: boolean;
+  /** Sourdough only: rest the flour and water before adding the starter. Defaults to true. */
+  autolyse?: boolean;
+  /** Sourdough only: how many sets of stretch-and-folds to do. Defaults to 4. */
+  foldSets?: number;
 }
 
 export type IngredientId = 'flour' | 'water' | 'starter' | 'yeast' | 'salt' | 'sugar' | 'oil';
@@ -53,7 +57,8 @@ export interface StyleProfile {
   referenceBallGrams: number;
   referenceDiameterCm: number;
   defaultDiameterCm: number;
-  bake: { tempC: number; minutes: string; surface: string };
+  /** `preheat` is how long the oven or stone needs, e.g. "45–60 min". */
+  bake: { tempC: number; minutes: string; preheat: string; surface: string };
   formulas: Record<Leavening, Formula>;
 }
 
@@ -62,6 +67,10 @@ export interface Step {
   detail: string;
   /** Human-readable duration, e.g. "30–60 min" or "2 days". */
   duration?: string;
+  /** Runs alongside the previous step instead of after it (e.g. preheating while the dough warms up). */
+  overlapsPrevious?: boolean;
+  /** For stretch-and-folds: how many sets. */
+  sets?: number;
 }
 
 export interface DoughResult {

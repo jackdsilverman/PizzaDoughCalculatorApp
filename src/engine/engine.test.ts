@@ -10,6 +10,7 @@ import {
   type Leavening,
   type PizzaStyle,
 } from './index';
+import { parseDuration } from './timeline';
 
 const g = (r: DoughResult, id: IngredientId) => r.ingredients.find((i) => i.id === id)?.grams;
 const SIXTEEN = inchesToCm(16);
@@ -129,10 +130,34 @@ describe('directions', () => {
     const titles = r.steps.map((s) => s.title);
     expect(titles.indexOf('Autolyse')).toBeLessThan(titles.indexOf('Mix'));
     expect(r.steps.find((s) => s.title === 'Autolyse')!.duration).toBe('30–60 min');
-    expect(r.steps.find((s) => s.title === 'Stretch and folds')!.detail).toMatch(/4–5 sets.*20–30 minutes/);
+    const folds = r.steps.find((s) => s.title === 'Stretch and folds')!;
+    expect(folds.detail).toMatch(/4 sets.*30 minutes apart/);
+    expect(folds.sets).toBe(4);
+    expect(folds.duration).toBe('1.5–2.5 h');
     expect(r.steps.find((s) => s.title === 'Cold ferment')!.duration).toBe('2–3 days');
     expect(r.steps.find((s) => s.title === 'Warm up')!.duration).toBe('3–4 h');
     expect(titles.at(-1)).toBe('Stretch, top and bake');
+  });
+
+  it('sourdough can skip the autolyse', () => {
+    const r = calculateDough({ style: 'ny', leavening: 'sourdough', diameterCm: SIXTEEN, count: 2, autolyse: false });
+    const titles = r.steps.map((s) => s.title);
+    expect(titles).not.toContain('Autolyse');
+    expect(titles[1]).toBe('Mix');
+    expect(r.steps[1]!.detail).toMatch(/starter.*flour/);
+  });
+
+  it('sourdough stretch-and-folds follow the chosen number of sets, within 2–6', () => {
+    const steps = (foldSets: number) =>
+      calculateDough({ style: 'ny', leavening: 'sourdough', diameterCm: SIXTEEN, count: 2, foldSets }).steps;
+    const folds = (n: number) => steps(n).find((s) => s.title === 'Stretch and folds')!;
+    expect(folds(6).sets).toBe(6);
+    expect(folds(6).detail).toMatch(/6 sets/);
+    expect(folds(2).duration).toBe('1–1.5 h');
+    expect(folds(6).duration).toBe('2.5–3.5 h');
+    expect(folds(10).sets).toBe(6);
+    expect(folds(0).sets).toBe(2);
+    for (let n = 2; n <= 6; n++) expect(() => parseDuration(folds(n).duration!)).not.toThrow();
   });
 
   it('directions assume a stand mixer', () => {

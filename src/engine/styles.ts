@@ -22,7 +22,7 @@ export const STYLES: Record<PizzaStyle, StyleProfile> = {
     referenceBallGrams: 480,
     referenceDiameterCm: SIXTEEN_INCHES_CM,
     defaultDiameterCm: SIXTEEN_INCHES_CM,
-    bake: { tempC: 290, minutes: '6–8 min', surface: 'baking steel or stone, preheated 45–60 min' },
+    bake: { tempC: 290, minutes: '6–8 min', preheat: '45–60 min', surface: 'baking steel or stone, preheated 45–60 min' },
     formulas: {
       yeast: {
         flourName: 'Bread flour',
@@ -54,7 +54,7 @@ export const STYLES: Record<PizzaStyle, StyleProfile> = {
     referenceBallGrams: 260,
     referenceDiameterCm: TWELVE_INCHES_CM,
     defaultDiameterCm: TWELVE_INCHES_CM,
-    bake: { tempC: 450, minutes: '60–90 sec', surface: 'pizza oven floor at 430–485 °C' },
+    bake: { tempC: 450, minutes: '60–90 sec', preheat: '30–45 min', surface: 'pizza oven floor at 430–485 °C' },
     formulas: {
       yeast: {
         flourName: 'Tipo 00 flour',
@@ -88,6 +88,7 @@ export const STYLES: Record<PizzaStyle, StyleProfile> = {
     bake: {
       tempC: 290,
       minutes: '8–10 min',
+      preheat: '60 min',
       surface: 'baking steel on the top rack, preheated 60 min, until the rim is charred',
     },
     formulas: {

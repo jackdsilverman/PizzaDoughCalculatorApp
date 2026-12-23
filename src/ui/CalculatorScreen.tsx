@@ -1,8 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  calculateDough,
   cmToInches,
   DIAMETER_SLIDER_INCHES,
   formatAmount,
@@ -17,6 +16,7 @@ import {
 } from '../engine';
 import { Card, LabeledSlider, Segmented, ToggleRow } from './components';
 import { useTheme } from './theme';
+import type { Dough } from './useDough';
 
 const STYLE_OPTIONS: { value: PizzaStyle; label: string }[] = [
   { value: 'ny', label: 'NY' },
@@ -32,42 +32,31 @@ const UNIT_OPTIONS: { value: UnitSystem; label: string }[] = [
   { value: 'imperial', label: 'Imperial' },
 ];
 
-export function CalculatorScreen() {
+export function CalculatorScreen({ dough, bottomInset }: { dough: Dough; bottomInset: number }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
-
-  const [style, setStyle] = useState<PizzaStyle>('ny');
-  const [leavening, setLeavening] = useState<Leavening>('yeast');
-  const [units, setUnits] = useState<UnitSystem>('metric');
-  const [diameterCm, setDiameterCm] = useState(STYLES.ny.defaultDiameterCm);
-  const [count, setCount] = useState(2);
   const [showAdvanced, setShowAdvanced] = useState(false);
-  // null = use the style's default.
-  const [hydration, setHydration] = useState<number | null>(null);
-  const [coldFerment, setColdFerment] = useState(true);
-
-  const result = useMemo(
-    () =>
-      calculateDough({
-        style,
-        leavening,
-        diameterCm,
-        count,
-        hydrationPct: hydration ?? undefined,
-        coldFerment,
-      }),
-    [style, leavening, diameterCm, count, hydration, coldFerment],
-  );
-
-  const chooseStyle = (s: PizzaStyle) => {
-    setStyle(s);
-    setDiameterCm(STYLES[s].defaultDiameterCm);
-    setHydration(null);
-  };
-  const chooseLeavening = (l: Leavening) => {
-    setLeavening(l);
-    setHydration(null);
-  };
+  const {
+    style,
+    setStyle: chooseStyle,
+    leavening,
+    setLeavening: chooseLeavening,
+    units,
+    setUnits,
+    diameterCm,
+    setDiameterCm,
+    count,
+    setCount,
+    hydration,
+    setHydration,
+    coldFerment,
+    setColdFerment,
+    autolyse,
+    setAutolyse,
+    foldSets,
+    setFoldSets,
+    result,
+  } = dough;
 
   const slider = DIAMETER_SLIDER_INCHES;
   const sliderValue = Math.round(cmToInches(diameterCm));
@@ -80,7 +69,7 @@ export function CalculatorScreen() {
   return (
     <ScrollView
       style={{ backgroundColor: t.bg }}
-      contentContainerStyle={[s.content, { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 }]}
+      contentContainerStyle={[s.content, { paddingTop: insets.top + 12, paddingBottom: bottomInset + 24 }]}
     >
       <View style={s.header}>
         <Text style={[s.title, { color: t.text }]}>Pizza Dough</Text>
@@ -120,6 +109,25 @@ export function CalculatorScreen() {
           value={coldFerment}
           onChange={setColdFerment}
         />
+        {leavening === 'sourdough' && (
+          <>
+            <ToggleRow
+              label="Autolyse"
+              detail={autolyse ? 'Rest flour and water before adding the starter' : 'Skip it and mix everything at once'}
+              value={autolyse}
+              onChange={setAutolyse}
+            />
+            <LabeledSlider
+              label="Stretch and folds"
+              valueLabel={`${foldSets} sets`}
+              value={foldSets}
+              min={LIMITS.foldSets.min}
+              max={LIMITS.foldSets.max}
+              step={1}
+              onChange={setFoldSets}
+            />
+          </>
+        )}
         <Pressable accessibilityRole="button" onPress={() => setShowAdvanced((v) => !v)}>
           <Text style={[s.link, { color: t.accent }]}>{showAdvanced ? 'Hide advanced' : 'Advanced: hydration'}</Text>
         </Pressable>
@@ -172,6 +180,7 @@ export function CalculatorScreen() {
       </Card>
 
       <Card title="Directions">
+        <Text style={[s.note, { color: t.muted }]}>Pick when you want to eat in the Schedule tab to get clock times and reminders.</Text>
         {result.steps.map((step, i) => (
           <View key={step.title} style={s.step}>
             <View style={[s.stepNum, { backgroundColor: t.chip }]}>

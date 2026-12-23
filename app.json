@@ -41,6 +41,15 @@
             "backgroundColor": "#16120F"
           }
         }
+      ],
+      "expo-notifications",
+      [
+        "expo-widgets",
+        {
+          "bundleIdentifier": "com.jackdsilverman.pizzadough.ExpoWidgetsTarget",
+          "groupIdentifier": "group.com.jackdsilverman.pizzadough",
+          "widgets": []
+        }
       ]
     ],
     "extra": {
