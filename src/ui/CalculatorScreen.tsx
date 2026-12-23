@@ -51,6 +51,10 @@ export function CalculatorScreen({ dough, bottomInset }: { dough: Dough; bottomI
     setHydration,
     coldFerment,
     setColdFerment,
+    autolyse,
+    setAutolyse,
+    foldSets,
+    setFoldSets,
     result,
   } = dough;
 
@@ -105,6 +109,25 @@ export function CalculatorScreen({ dough, bottomInset }: { dough: Dough; bottomI
           value={coldFerment}
           onChange={setColdFerment}
         />
+        {leavening === 'sourdough' && (
+          <>
+            <ToggleRow
+              label="Autolyse"
+              detail={autolyse ? 'Rest flour and water before adding the starter' : 'Skip it and mix everything at once'}
+              value={autolyse}
+              onChange={setAutolyse}
+            />
+            <LabeledSlider
+              label="Stretch and folds"
+              valueLabel={`${foldSets} sets`}
+              value={foldSets}
+              min={LIMITS.foldSets.min}
+              max={LIMITS.foldSets.max}
+              step={1}
+              onChange={setFoldSets}
+            />
+          </>
+        )}
         <Pressable accessibilityRole="button" onPress={() => setShowAdvanced((v) => !v)}>
           <Text style={[s.link, { color: t.accent }]}>{showAdvanced ? 'Hide advanced' : 'Advanced: hydration'}</Text>
         </Pressable>

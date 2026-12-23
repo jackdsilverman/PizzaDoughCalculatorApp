@@ -6,6 +6,7 @@ export const LIMITS = {
   diameterCm: { min: 20, max: 46 },
   count: { min: 1, max: 20 },
   hydrationPct: { min: 55, max: 80 },
+  foldSets: { min: 2, max: 6, default: 4 },
 } as const;
 
 /** Grams of yeast in one standard packet. */
@@ -35,6 +36,8 @@ export function calculateDough(raw: DoughInput): DoughResult {
       LIMITS.hydrationPct.max,
     ),
     coldFerment: raw.coldFerment ?? true,
+    autolyse: raw.autolyse ?? true,
+    foldSets: Math.round(clamp(raw.foldSets ?? LIMITS.foldSets.default, LIMITS.foldSets.min, LIMITS.foldSets.max)),
   };
 
   const ballGrams = ballWeightGrams(input.style, input.diameterCm);

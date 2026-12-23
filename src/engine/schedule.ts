@@ -26,29 +26,51 @@ export function buildSteps(input: Required<DoughInput>): Step[] {
   return steps;
 }
 
+/** Minutes between stretch-and-fold sets. */
+export const FOLD_INTERVAL_MINUTES = 30;
+
+/** "1.5–2.5 h" for 4 sets: about 25–30 minutes per set, plus up to 30 minutes' rest after the last. */
+export function foldsDuration(sets: number): string {
+  const half = (minutes: number) => Math.round(minutes / 30) / 2;
+  return `${half(sets * 25)}–${half(sets * FOLD_INTERVAL_MINUTES + 30)} h`;
+}
+
 function sourdoughSteps(input: Required<DoughInput>, cold: boolean, coldDuration: string): Step[] {
+  const extras = input.style === 'ny' ? ', sugar and oil' : '';
+  const sets = input.foldSets;
   const steps: Step[] = [
     {
       title: 'Feed your starter',
       detail: 'Feed it so it peaks (just doubled) when you mix. Usually 4–8 hours at room temperature.',
       duration: '4–8 h',
     },
-    {
-      title: 'Autolyse',
-      detail: 'In the stand mixer bowl, mix the flour and water with the dough hook on low until no dry flour remains, 1–2 minutes. Cover and rest.',
-      duration: '30–60 min',
-    },
-    {
-      title: 'Mix',
-      detail: `Add the starter, salt${input.style === 'ny' ? ', sugar and oil' : ''}. Mix with the dough hook on low until fully combined, then on medium-low until the dough pulls away from the bowl.`,
-      duration: '5–8 min',
-    },
-    {
-      title: 'Stretch and folds',
-      detail: 'Do 4–5 sets of stretch-and-folds, 20–30 minutes apart, until the dough is smooth and strong.',
-      duration: '1.5–2.5 h',
-    },
   ];
+  if (input.autolyse) {
+    steps.push(
+      {
+        title: 'Autolyse',
+        detail: 'In the stand mixer bowl, mix the flour and water with the dough hook on low until no dry flour remains, 1–2 minutes. Cover and rest.',
+        duration: '30–60 min',
+      },
+      {
+        title: 'Mix',
+        detail: `Add the starter, salt${extras}. Mix with the dough hook on low until fully combined, then on medium-low until the dough pulls away from the bowl.`,
+        duration: '5–8 min',
+      },
+    );
+  } else {
+    steps.push({
+      title: 'Mix',
+      detail: `In the stand mixer bowl, combine the water and starter, then add the flour, salt${extras}. Mix with the dough hook on low until no dry flour remains, then on medium-low until the dough pulls away from the bowl.`,
+      duration: '6–10 min',
+    });
+  }
+  steps.push({
+    title: 'Stretch and folds',
+    detail: `Do ${sets} sets of stretch-and-folds, about ${FOLD_INTERVAL_MINUTES} minutes apart, until the dough is smooth and strong.`,
+    duration: foldsDuration(sets),
+    sets,
+  });
 
   if (cold) {
     steps.push(

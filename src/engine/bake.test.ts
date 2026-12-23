@@ -84,6 +84,19 @@ describe('bake tracking', () => {
   });
 });
 
+describe('fold sets', () => {
+  it('the counter and reminders use the number of sets the recipe asks for', () => {
+    const s = calculateDough({ style: 'ny', leavening: 'sourdough', diameterCm: inchesToCm(16), count: 2, foldSets: 6 }).steps;
+    const t0 = at('2026-12-23T08:00:00');
+    let bake = advanceTo(startBake(s, at('2026-12-26T19:00:00'), 'test', t0), 'Stretch and folds', t0);
+    const folds = bakeReminders(bake, new Date(t0.getTime() - 1)).filter((r) => r.key.startsWith('fold-'));
+    expect(folds).toHaveLength(6);
+    expect(folds.at(-1)!.title).toBe('Stretch and fold, set 6 of 6');
+    for (let i = 0; i < 6; i++) bake = recordFold(bake, t0);
+    expect(nextFoldAt(bake)).toBeUndefined();
+  });
+});
+
 describe('reminders', () => {
   it('reminds about every upcoming step, but not the one in progress', () => {
     const s = steps('yeast', true);

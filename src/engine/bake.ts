@@ -1,11 +1,15 @@
+import { FOLD_INTERVAL_MINUTES } from './schedule';
 import { backSchedule, parseDuration, plannedMinutes } from './timeline';
 import type { Step } from './types';
 
 const MINUTE = 60_000;
 
-/** Stretch-and-fold sets for sourdough, and how far apart to remind about them. */
+/** Stretch-and-fold sets when a step doesn't say. */
 export const FOLD_SETS = 4;
-export const FOLD_INTERVAL_MINUTES = 30;
+export { FOLD_INTERVAL_MINUTES };
+
+/** How many stretch-and-fold sets a step asks for. */
+export const foldSets = (s: Step) => s.sets ?? FOLD_SETS;
 
 /**
  * A bake in progress. Times are epoch milliseconds so the object survives JSON storage.
@@ -102,7 +106,7 @@ export function planBake(bake: Bake): PlannedStep[] {
 
 /** When the next stretch-and-fold set is due, or undefined once all sets are done. */
 export function nextFoldAt(bake: Bake): number | undefined {
-  if (bake.foldsDone >= FOLD_SETS) return undefined;
+  if (bake.foldsDone >= foldSets(bake.steps[bake.current]!)) return undefined;
   if (bake.foldsDone === 0) return bake.currentStartedAt;
   return (bake.lastFoldAt ?? bake.currentStartedAt) + FOLD_INTERVAL_MINUTES * MINUTE;
 }
@@ -124,7 +128,8 @@ export function advanceBake(bake: Bake, now: Date): Bake {
 }
 
 export function recordFold(bake: Bake, now: Date): Bake {
-  return { ...bake, foldsDone: Math.min(FOLD_SETS, bake.foldsDone + 1), lastFoldAt: now.getTime() };
+  const sets = foldSets(bake.steps[bake.current]!);
+  return { ...bake, foldsDone: Math.min(sets, bake.foldsDone + 1), lastFoldAt: now.getTime() };
 }
 
 const firstSentence = (text: string) => text.split(/(?<=\.)\s/)[0] ?? text;
@@ -148,12 +153,13 @@ export function bakeReminders(bake: Bake, now: Date): BakeReminder[] {
   const current = bake.steps[bake.current]!;
   if (isFolds(current)) {
     const first = nextFoldAt(bake);
+    const sets = foldSets(current);
     if (first !== undefined) {
-      for (let set = bake.foldsDone; set < FOLD_SETS; set++) {
+      for (let set = bake.foldsDone; set < sets; set++) {
         reminders.push({
           key: `fold-${set + 1}`,
           at: first + (set - bake.foldsDone) * FOLD_INTERVAL_MINUTES * MINUTE,
-          title: `Stretch and fold, set ${set + 1} of ${FOLD_SETS}`,
+          title: `Stretch and fold, set ${set + 1} of ${sets}`,
           body: 'Wet your hands, lift each side of the dough and fold it over the middle.',
         });
       }

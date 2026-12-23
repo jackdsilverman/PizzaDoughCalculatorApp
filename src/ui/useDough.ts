@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { calculateDough, STYLES, type DoughResult, type Leavening, type PizzaStyle, type UnitSystem } from '../engine';
+import { calculateDough, LIMITS, STYLES, type DoughResult, type Leavening, type PizzaStyle, type UnitSystem } from '../engine';
 
 /** The calculator's choices, shared by the Dough and Schedule tabs. */
 export function useDough() {
@@ -11,6 +11,9 @@ export function useDough() {
   // null = use the style's default.
   const [hydration, setHydration] = useState<number | null>(null);
   const [coldFerment, setColdFerment] = useState(true);
+  // Sourdough only.
+  const [autolyse, setAutolyse] = useState(true);
+  const [foldSets, setFoldSets] = useState<number>(LIMITS.foldSets.default);
 
   const result: DoughResult = useMemo(
     () =>
@@ -21,8 +24,10 @@ export function useDough() {
         count,
         hydrationPct: hydration ?? undefined,
         coldFerment,
+        autolyse,
+        foldSets,
       }),
-    [style, leavening, diameterCm, count, hydration, coldFerment],
+    [style, leavening, diameterCm, count, hydration, coldFerment, autolyse, foldSets],
   );
 
   const setStyle = (s: PizzaStyle) => {
@@ -53,6 +58,10 @@ export function useDough() {
     setHydration,
     coldFerment,
     setColdFerment,
+    autolyse,
+    setAutolyse,
+    foldSets,
+    setFoldSets,
     result,
     label,
   };

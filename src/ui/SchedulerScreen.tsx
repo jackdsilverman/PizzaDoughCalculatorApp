@@ -5,7 +5,7 @@ import {
   advanceBake,
   backSchedule,
   earliestEatAt,
-  FOLD_SETS,
+  foldSets,
   isColdFerment,
   isFolds,
   nextFoldAt,
@@ -248,10 +248,11 @@ function ActiveBake({
 
 function FoldTimer({ bake, setBake, now, t }: { bake: Bake; setBake: (b: Bake) => void; now: Date; t: Theme }) {
   const due = nextFoldAt(bake);
+  const total = foldSets(bake.steps[bake.current]!);
   if (due === undefined) {
     return (
       <View style={[s.timer, { backgroundColor: t.chip }]}>
-        <Text style={[s.timerLabel, { color: t.muted }]}>All {FOLD_SETS} sets done</Text>
+        <Text style={[s.timerLabel, { color: t.muted }]}>All {total} sets done</Text>
         <Text style={[s.body, { color: t.muted }]}>Let the dough rest until it looks smooth and a little puffy.</Text>
       </View>
     );
@@ -261,7 +262,7 @@ function FoldTimer({ bake, setBake, now, t }: { bake: Bake; setBake: (b: Bake) =
   return (
     <View style={[s.timer, { backgroundColor: t.chip }]}>
       <Text style={[s.timerLabel, { color: t.muted }]}>
-        Set {set} of {FOLD_SETS}
+        Set {set} of {total}
       </Text>
       <Text style={[s.timerValue, { color: left <= 0 ? t.accent : t.text }]}>{left <= 0 ? 'Now' : formatCountdown(left)}</Text>
       <Pressable
